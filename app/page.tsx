@@ -1,9 +1,23 @@
 import prisma from '@/lib/prisma'
 import { createShot } from './actions'
 import Link from 'next/link'
+import { Prisma } from '@prisma/client'
+import ShotAnalyzer from './components/ShotAnalyzer'
+import CustomSelect from './components/CustomSelect'
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ beanId?: string; minScore?: string }>
+}) {
+  const { beanId, minScore } = await searchParams
+  
+  const where: Prisma.EspressoShotWhereInput = {}
+  if (beanId) where.beanId = parseInt(beanId)
+  if (minScore) where.overallScore = { gte: parseInt(minScore) }
+
   const shots = await prisma.espressoShot.findMany({
+    where,
     orderBy: { createdAt: 'desc' },
     include: { bean: true },
   })
@@ -12,55 +26,171 @@ export default async function Home() {
     orderBy: { name: 'asc' },
   })
 
+  // Compare the most recent 2 shots from the filtered list
+  const compareShots = shots.slice(0, 2)
+  const showComparison = compareShots.length === 2
+
+  // Transform beans for select options
+  const beanOptions = [
+    { label: "All beans", value: "" },
+    ...beans.map(b => ({ label: b.name, value: b.id }))
+  ]
+
+  const scoreOptions = [
+    { label: "All scores", value: "" },
+    { label: "3+ (Okay)", value: "3" },
+    { label: "4+ (Good)", value: "4" },
+    { label: "5 (Excellent)", value: "5" }
+  ]
+
+  const beanSelectOptions = [
+    { label: "None / Unknown", value: "" },
+    ...beans.map(b => ({ 
+      label: `${b.name} ${b.roaster ? `(${b.roaster})` : ''}`, 
+      value: b.id 
+    }))
+  ]
+
+  const balanceOptions = [
+    { label: "Very Sour", value: "-2" },
+    { label: "Sour", value: "-1" },
+    { label: "Balanced", value: "0" },
+    { label: "Bitter", value: "1" },
+    { label: "Very Bitter", value: "2" },
+  ]
+
   return (
     <main className="min-h-screen p-8 font-sans">
-      <div className="max-w-xl mx-auto space-y-16">
+      <div className="max-w-xl mx-auto space-y-12">
         {/* Header */}
         <header className="text-center space-y-4">
           <div className="flex justify-end">
              <Link href="/beans" className="text-xs uppercase tracking-widest text-[#5D4037] hover:underline mb-4 inline-block">
-               Gérer les Grains →
+               Manage Beans →
              </Link>
           </div>
           <h1 className="text-5xl font-serif text-[#2C1810] tracking-tight">
             Maison Espresso
           </h1>
           <p className="text-[#5D4037] italic font-serif">
-            Journal de dégustation
+            Tasting Journal
           </p>
           <div className="w-16 h-0.5 bg-[#2C1810]/10 mx-auto mt-6" />
         </header>
 
-        {/* Form Section */}
+        {/* Filter Section */}
+        <section className="bg-white p-6 shadow-sm border border-[#2C1810]/5">
+           <form className="flex flex-col sm:flex-row gap-4 items-end">
+             <div className="w-full sm:w-1/2">
+                <CustomSelect
+                  name="beanId"
+                  label="Filter by Bean"
+                  options={beanOptions}
+                  defaultValue={beanId}
+                  placeholder="Select Bean"
+                />
+             </div>
+             <div className="w-full sm:w-1/2">
+                <CustomSelect 
+                  name="minScore"
+                  label="Min. Score"
+                  options={scoreOptions}
+                  defaultValue={minScore}
+                  placeholder="Select Score"
+                />
+             </div>
+             <button type="submit" className="w-full sm:w-auto px-4 py-2 bg-[#5D4037] text-white text-xs uppercase tracking-widest font-bold hover:bg-[#4a332a] transition-colors h-[42px] mb-[1px]">
+               Filter
+             </button>
+              {(beanId || minScore) && (
+                <Link href="/" className="flex items-center justify-center px-4 py-2 text-[#5D4037] text-xs uppercase tracking-widest border border-[#5D4037] hover:bg-[#5D4037]/5 transition-colors text-center w-full sm:w-auto h-[42px] mb-[1px]">
+                  Reset
+                </Link>
+              )}
+           </form>
+        </section>
+
+        {/* AI Analysis Section */}
         <section>
-          <form action={createShot} className="space-y-8 bg-white p-8 shadow-[0_2px_20px_-10px_rgba(0,0,0,0.1)] border border-[#2C1810]/5">
-            <h2 className="text-xl font-serif text-[#2C1810] mb-6 flex items-center gap-2">
-              <span className="text-[#1B4D3E]">✦</span> Nouvelle Extraction
+          <ShotAnalyzer />
+        </section>
+
+        {/* Comparison Section */}
+        {showComparison && (
+          <section className="space-y-4">
+             <div className="flex items-center gap-4">
+                <div className="h-px bg-[#2C1810]/10 flex-1" />
+                <h2 className="text-lg font-serif text-[#5D4037] italic">Recent Comparison</h2>
+                <div className="h-px bg-[#2C1810]/10 flex-1" />
+             </div>
+             <div className="bg-white border border-[#2C1810]/5 shadow-sm overflow-hidden">
+                <table className="w-full text-sm font-serif">
+                   <thead className="bg-[#2C1810]/5 text-[#5D4037]">
+                      <tr>
+                        <th className="p-3 text-left font-normal italic">Parameter</th>
+                        <th className="p-3 text-left font-normal italic border-l border-[#2C1810]/5">
+                          {compareShots[0].createdAt.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} (Recent)
+                        </th>
+                        <th className="p-3 text-left font-normal italic border-l border-[#2C1810]/5">
+                           {compareShots[1].createdAt.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} (Previous)
+                        </th>
+                      </tr>
+                   </thead>
+                   <tbody className="divide-y divide-[#2C1810]/5 text-[#2C1810]">
+                      <tr>
+                         <td className="p-3 text-[#5D4037] text-xs uppercase tracking-widest">Dose</td>
+                         <td className="p-3 border-l border-[#2C1810]/5">{compareShots[0].dose}g</td>
+                         <td className="p-3 border-l border-[#2C1810]/5">{compareShots[1].dose}g</td>
+                      </tr>
+                      <tr>
+                         <td className="p-3 text-[#5D4037] text-xs uppercase tracking-widest">Yield</td>
+                         <td className="p-3 border-l border-[#2C1810]/5">{compareShots[0].weight}g</td>
+                         <td className="p-3 border-l border-[#2C1810]/5">{compareShots[1].weight}g</td>
+                      </tr>
+                      <tr>
+                         <td className="p-3 text-[#5D4037] text-xs uppercase tracking-widest">Time</td>
+                         <td className="p-3 border-l border-[#2C1810]/5">{compareShots[0].brewTime}s</td>
+                         <td className="p-3 border-l border-[#2C1810]/5">{compareShots[1].brewTime}s</td>
+                      </tr>
+                      <tr>
+                         <td className="p-3 text-[#5D4037] text-xs uppercase tracking-widest">Ratio</td>
+                         <td className="p-3 border-l border-[#2C1810]/5">1:{(compareShots[0].weight / compareShots[0].dose).toFixed(2)}</td>
+                         <td className="p-3 border-l border-[#2C1810]/5">1:{(compareShots[1].weight / compareShots[1].dose).toFixed(2)}</td>
+                      </tr>
+                      <tr>
+                         <td className="p-3 text-[#5D4037] text-xs uppercase tracking-widest">Score</td>
+                         <td className="p-3 border-l border-[#2C1810]/5 font-bold text-[#1B4D3E]">
+                           {compareShots[0].overallScore ? `${compareShots[0].overallScore}/5` : '-'}
+                         </td>
+                         <td className="p-3 border-l border-[#2C1810]/5">
+                            {compareShots[1].overallScore ? `${compareShots[1].overallScore}/5` : '-'}
+                         </td>
+                      </tr>
+                   </tbody>
+                </table>
+             </div>
+          </section>
+        )}
+
+        {/* Create Shot Form */}
+        <section>
+          <div className="flex items-center gap-4 mb-6">
+            <h2 className="text-xl font-serif text-[#2C1810] flex items-center gap-2">
+              <span className="text-[#1B4D3E]">✦</span> Log Shot
             </h2>
-            
-            <div className="space-y-8">
+             <div className="h-px bg-[#2C1810]/10 flex-1" />
+          </div>
+          
+          <form action={createShot} className="space-y-8 bg-white p-8 shadow-[0_2px_20px_-10px_rgba(0,0,0,0.1)] border border-[#2C1810]/5">
+            {/* ... Existing form inputs ... */}
+             <div className="space-y-8">
                <div className="group">
-                <label className="block text-xs uppercase tracking-widest text-[#5D4037] mb-2 font-bold">
-                  Café Utilisé
-                </label>
-                <div className="relative">
-                  <select 
-                    name="beanId"
-                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif appearance-none cursor-pointer"
-                    defaultValue=""
-                  >
-                    <option value="" disabled>Sélectionner un grain...</option>
-                    {beans.map(bean => (
-                      <option key={bean.id} value={bean.id}>
-                        {bean.name} {bean.roaster ? `(${bean.roaster})` : ''}
-                      </option>
-                    ))}
-                    <option value="">Aucun / Inconnu</option>
-                  </select>
-                  <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-[#5D4037]">
-                    ▼
-                  </div>
-                </div>
+                <CustomSelect
+                  name="beanId"
+                  label="Bean Used"
+                  options={beanSelectOptions}
+                  placeholder="Select a bean..."
+                />
               </div>
 
               <div className="grid grid-cols-3 gap-8">
@@ -107,32 +237,21 @@ export default async function Home() {
 
               {/* Taste Feedback */}
               <div className="space-y-6 pt-4 border-t border-[#2C1810]/5">
-                <h3 className="text-sm font-serif text-[#5D4037] italic mb-4">Profil de Tasse</h3>
+                <h3 className="text-sm font-serif text-[#5D4037] italic mb-4">Cup Profile</h3>
                 
                 <div className="grid grid-cols-2 gap-8">
                   <div className="group">
-                    <label className="block text-xs uppercase tracking-widest text-[#5D4037] mb-2 font-bold">
-                      Équilibre
-                    </label>
-                    <div className="relative">
-                      <select 
-                        name="sourBitter"
-                        className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-base font-serif appearance-none cursor-pointer"
-                        defaultValue="0"
-                      >
-                        <option value="-2">Très Acide</option>
-                        <option value="-1">Acide</option>
-                        <option value="0">Équilibré</option>
-                        <option value="1">Amer</option>
-                        <option value="2">Très Amer</option>
-                      </select>
-                      <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-[#5D4037] text-xs">▼</div>
-                    </div>
+                    <CustomSelect
+                      name="sourBitter"
+                      label="Balance"
+                      options={balanceOptions}
+                      defaultValue="0"
+                    />
                   </div>
 
                   <div className="group">
                     <label className="block text-xs uppercase tracking-widest text-[#5D4037] mb-2 font-bold">
-                      Corps (1-5)
+                      Body (1-5)
                     </label>
                      <input
                       type="range"
@@ -143,15 +262,15 @@ export default async function Home() {
                       className="w-full accent-[#1B4D3E]"
                     />
                     <div className="flex justify-between text-[10px] text-[#5D4037]/60 mt-1 font-serif">
-                      <span>Léger</span>
-                      <span>Intense</span>
+                      <span>Light</span>
+                      <span>Bold</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="group">
                     <label className="block text-xs uppercase tracking-widest text-[#5D4037] mb-2 font-bold">
-                      Note Globale
+                      Overall Score
                     </label>
                     <div className="flex justify-between gap-2">
                       {[1, 2, 3, 4, 5].map((score) => (
@@ -179,7 +298,7 @@ export default async function Home() {
                   name="notes"
                   className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors font-serif resize-none"
                   rows={2}
-                  placeholder="Arômes, remarques..."
+                  placeholder="Aromas, remarks..."
                 />
               </div>
             </div>
@@ -188,7 +307,7 @@ export default async function Home() {
               type="submit"
               className="w-full bg-[#1B4D3E] text-[#F9F8F4] py-3 px-6 uppercase tracking-widest text-sm font-bold hover:bg-[#143d30] transition-colors cursor-pointer"
             >
-              Enregistrer
+              Save
             </button>
           </form>
         </section>
@@ -197,13 +316,13 @@ export default async function Home() {
         <section className="space-y-8">
           <div className="flex items-center gap-4">
             <div className="h-px bg-[#2C1810]/10 flex-1" />
-            <h2 className="text-lg font-serif text-[#5D4037] italic">Historique</h2>
+            <h2 className="text-lg font-serif text-[#5D4037] italic">History</h2>
             <div className="h-px bg-[#2C1810]/10 flex-1" />
           </div>
 
           {shots.length === 0 ? (
             <p className="text-center text-[#5D4037]/60 font-serif italic">
-              Aucune extraction enregistrée.
+              No shots found matching these criteria.
             </p>
           ) : (
             <div className="grid gap-6">
@@ -217,7 +336,7 @@ export default async function Home() {
                   >
                     <div className="flex justify-between items-baseline mb-3">
                       <time className="text-xs text-[#5D4037]/60 uppercase tracking-widest">
-                        {shot.createdAt.toLocaleDateString('fr-FR', {
+                        {shot.createdAt.toLocaleDateString('en-GB', {
                           weekday: 'long',
                           day: 'numeric',
                           month: 'long',
@@ -230,7 +349,7 @@ export default async function Home() {
                            </span>
                          )}
                          <span className="font-serif text-[#1B4D3E] text-sm">
-                          {shot.createdAt.toLocaleTimeString('fr-FR', {
+                          {shot.createdAt.toLocaleTimeString('en-GB', {
                             hour: '2-digit',
                             minute: '2-digit',
                           })}
@@ -270,14 +389,14 @@ export default async function Home() {
                           <div className="flex gap-4 text-xs font-serif text-[#5D4037] italic">
                              {shot.sourBitter !== null && (
                                <span>
-                                 {shot.sourBitter === 0 ? 'Équilibré' : 
-                                  shot.sourBitter > 0 ? (shot.sourBitter === 2 ? 'Très Amer' : 'Amer') :
-                                  (shot.sourBitter === -2 ? 'Très Acide' : 'Acide')}
+                                 {shot.sourBitter === 0 ? 'Balanced' : 
+                                  shot.sourBitter > 0 ? (shot.sourBitter === 2 ? 'Very Bitter' : 'Bitter') :
+                                  (shot.sourBitter === -2 ? 'Very Sour' : 'Sour')}
                                </span>
                              )}
                              {shot.strength !== null && (
                                <span>
-                                 Corps: {shot.strength}/5
+                                 Body: {shot.strength}/5
                                </span>
                              )}
                           </div>

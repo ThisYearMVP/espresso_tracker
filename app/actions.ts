@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import prisma from '@/lib/prisma'
+import { model } from '@/lib/gemini'
 
 export async function createShot(formData: FormData) {
   const dose = parseFloat(formData.get('dose') as string)
@@ -59,4 +60,56 @@ export async function createBean(formData: FormData) {
 
   revalidatePath('/beans')
   revalidatePath('/')
+}
+
+export async function analyzeShots() {
+  const shots = await prisma.espressoShot.findMany({
+    take: 20,
+    orderBy: { createdAt: 'desc' },
+    include: { bean: true },
+  })
+
+  if (shots.length === 0) {
+    return null
+  }
+
+  const shotsData = shots.map(s => ({
+    date: s.createdAt.toISOString(),
+    bean: s.bean?.name || "Unknown",
+    dose: s.dose,
+    yield: s.weight,
+    time: s.brewTime,
+    ratio: (s.weight / s.dose).toFixed(2),
+    taste: {
+      sourBitter: s.sourBitter, // -2 (sour) to 2 (bitter)
+      strength: s.strength, // 1-5
+      score: s.overallScore // 1-5
+    },
+    notes: s.notes
+  }))
+
+  const prompt = `
+    You are an expert barista. Analyze these recent espresso shots and provide insights.
+    
+    Data: ${JSON.stringify(shotsData, null, 2)}
+    
+    Provide your analysis in the following JSON format:
+    {
+      "patterns": ["string", "string"],
+      "commonIssues": ["string", "string"],
+      "whatWorkedWell": ["string", "string"]
+    }
+    
+    Focus on variables like ratio, time, and dose and how they affect the taste score.
+    Be concise and helpful.
+  `
+
+  try {
+    const result = await model.generateContent(prompt)
+    const response = result.response
+    return JSON.parse(response.text())
+  } catch (error) {
+    console.error("Gemini analysis failed:", error)
+    throw new Error("Failed to analyze shots")
+  }
 }
