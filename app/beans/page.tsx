@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma'
 import { createBean } from '../actions'
 import Link from 'next/link'
+import DeleteBeanButton from '../components/DeleteBeanButton'
 
 export default async function BeansPage() {
   const beans = await prisma.bean.findMany({
@@ -103,14 +104,17 @@ export default async function BeansPage() {
                       <p className="text-sm text-[#5D4037] uppercase tracking-wider">{bean.roaster}</p>
                     )}
                   </div>
-                  {bean.roastDate && (
-                    <div className="text-right">
-                       <span className="text-[10px] uppercase text-[#5D4037]/60 tracking-wider block">Roasted on</span>
-                       <span className="font-serif text-[#2C1810]">
-                        {bean.roastDate.toLocaleDateString('en-GB')}
-                       </span>
-                    </div>
-                  )}
+                  <div className="flex flex-col items-end gap-2">
+                    {bean.roastDate && (
+                      <div className="text-right">
+                         <span className="text-[10px] uppercase text-[#5D4037]/60 tracking-wider block">Roasted on</span>
+                         <span className="font-serif text-[#2C1810]">
+                          {bean.roastDate.toLocaleDateString('en-GB')}
+                         </span>
+                      </div>
+                    )}
+                    <DeleteBeanButton id={bean.id} />
+                  </div>
                 </article>
               ))}
             </div>

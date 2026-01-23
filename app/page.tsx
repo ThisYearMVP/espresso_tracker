@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Prisma } from '@prisma/client'
 import ShotAnalyzer from './components/ShotAnalyzer'
 import CustomSelect from './components/CustomSelect'
+import DeleteShotButton from './components/DeleteShotButton'
 
 export default async function Home({
   searchParams,
@@ -203,7 +204,7 @@ export default async function Home({
                     step="0.1"
                     name="dose"
                     required
-                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif"
+                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif appearance-none"
                     placeholder="18.0"
                   />
                 </div>
@@ -216,7 +217,7 @@ export default async function Home({
                     step="0.1"
                     name="weight"
                     required
-                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif"
+                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif appearance-none"
                     placeholder="36.0"
                   />
                 </div>
@@ -229,7 +230,7 @@ export default async function Home({
                     step="1"
                     name="brewTime"
                     required
-                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif"
+                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif appearance-none"
                     placeholder="30"
                   />
                 </div>
@@ -258,6 +259,7 @@ export default async function Home({
                       name="strength"
                       min="1"
                       max="5"
+                      step="0.1"
                       defaultValue="3"
                       className="w-full accent-[#1B4D3E]"
                     />
@@ -384,29 +386,36 @@ export default async function Home({
                       </div>
                     </div>
 
-                    {(shot.sourBitter !== null || shot.strength !== null || shot.notes) && (
-                       <div className="pt-3 border-t border-[#2C1810]/5 space-y-2">
-                          <div className="flex gap-4 text-xs font-serif text-[#5D4037] italic">
-                             {shot.sourBitter !== null && (
-                               <span>
-                                 {shot.sourBitter === 0 ? 'Balanced' : 
-                                  shot.sourBitter > 0 ? (shot.sourBitter === 2 ? 'Very Bitter' : 'Bitter') :
-                                  (shot.sourBitter === -2 ? 'Very Sour' : 'Sour')}
-                               </span>
-                             )}
-                             {shot.strength !== null && (
-                               <span>
-                                 Body: {shot.strength}/5
-                               </span>
-                             )}
-                          </div>
+                    <div className="flex flex-col gap-3 mt-4 pt-3 border-t border-[#2C1810]/5">
+                      <div className="flex justify-between items-end">
+                        <div className="flex flex-col gap-2">
+                          {(shot.sourBitter !== null || shot.strength !== null) && (
+                            <div className="flex gap-4 text-xs font-serif text-[#5D4037] italic">
+                               {shot.sourBitter !== null && (
+                                 <span>
+                                   {shot.sourBitter === 0 ? 'Balanced' : 
+                                    shot.sourBitter > 0 ? (shot.sourBitter === 2 ? 'Very Bitter' : 'Bitter') :
+                                    (shot.sourBitter === -2 ? 'Very Sour' : 'Sour')}
+                                 </span>
+                               )}
+                               {shot.strength !== null && (
+                                 <span>
+                                   Body: {Number(shot.strength).toFixed(1)}/5
+                                 </span>
+                               )}
+                            </div>
+                          )}
                           {shot.notes && (
-                            <p className="text-[#5D4037] text-sm leading-relaxed">
+                            <p className="text-[#5D4037] text-sm leading-relaxed italic">
                               "{shot.notes}"
                             </p>
                           )}
-                       </div>
-                    )}
+                        </div>
+                        <div className="shrink-0 ml-4">
+                          <DeleteShotButton id={shot.id} />
+                        </div>
+                      </div>
+                    </div>
                   </article>
                 )
               })}

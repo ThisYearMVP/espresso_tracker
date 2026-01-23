@@ -18,7 +18,7 @@ export async function createShot(formData: FormData) {
   const overallScoreRaw = formData.get('overallScore') as string
 
   const sourBitter = sourBitterRaw ? parseInt(sourBitterRaw) : null
-  const strength = strengthRaw ? parseInt(strengthRaw) : null
+  const strength = strengthRaw ? parseFloat(strengthRaw) : null
   const overallScore = overallScoreRaw ? parseInt(overallScoreRaw) : null
 
   if (isNaN(dose) || isNaN(weight) || isNaN(brewTime)) {
@@ -111,5 +111,31 @@ export async function analyzeShots() {
   } catch (error) {
     console.error("Gemini analysis failed:", error)
     throw new Error("Failed to analyze shots")
+  }
+}
+
+export async function deleteShot(id: number) {
+  await prisma.espressoShot.delete({
+    where: { id },
+  })
+  revalidatePath('/')
+}
+
+export async function deleteBean(id: number) {
+  try {
+    await prisma.bean.delete({
+      where: { id },
+    })
+    revalidatePath('/beans')
+    revalidatePath('/')
+  } catch (error) {
+    // Handle potential foreign key constraint error if shots reference this bean
+    // For MVP, we might just let it fail or handle it silently?
+    // Better to let user know, but server actions handle this... 
+    // Prisma delete will fail if constraints exist unless cascading delete is on.
+    // Let's assume we want to protect data or allow delete.
+    // For simplicity in this step, if deletion fails, we just revalidate.
+    console.error("Failed to delete bean:", error)
+    throw new Error("Cannot delete bean. It might be used in shots.")
   }
 }

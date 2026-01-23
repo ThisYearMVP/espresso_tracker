@@ -28,9 +28,9 @@ model EspressoShot {
   createdAt DateTime @default(now())
   
   // Taste Feedback
-  sourBitter   Int?  // -2 (Very Sour) to 2 (Very Bitter)
-  strength     Int?  // 1 (Weak) to 5 (Strong)
-  overallScore Int?  // 1 (Bad) to 5 (Excellent)
+  sourBitter   Int?    // -2 (Very Sour) to 2 (Very Bitter)
+  strength     Float?  // 1 (Weak) to 5 (Strong) - Now continuous
+  overallScore Int?    // 1 (Bad) to 5 (Excellent)
 
   beanId    Int?
   bean      Bean?    @relation(fields: [beanId], references: [id])
