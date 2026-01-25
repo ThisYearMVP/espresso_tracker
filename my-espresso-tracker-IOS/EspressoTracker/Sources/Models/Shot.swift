@@ -4,6 +4,7 @@ struct Bean: Codable, Identifiable {
     let id: Int
     let name: String
     let roaster: String?
+    let roastDate: Date? // Added roastDate
 }
 
 struct Shot: Codable, Identifiable {

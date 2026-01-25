@@ -1,8 +1,8 @@
 import Foundation
 
 class APIClient {
-    // Replace localhost with your machine's local IP if testing on a physical device
-    static let baseURL = URL(string: "http://localhost:3000/api")!
+    // Use 127.0.0.1 for Simulator. If using a real device, use your Mac's local IP (e.g., 192.168.x.x)
+    static let baseURL = URL(string: "http://127.0.0.1:3000/api")!
     
     enum APIError: Error {
         case invalidURL
@@ -18,6 +18,7 @@ class APIClient {
         do {
             let (data, _) = try await URLSession.shared.data(from: url)
             let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601 // Needed for nested Bean roastDate
             return try decoder.decode([Shot].self, from: data)
         } catch let error as DecodingError {
             print("Decoding error: \(error)")
@@ -33,6 +34,7 @@ class APIClient {
         do {
             let (data, _) = try await URLSession.shared.data(from: url)
             let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601 // Set date decoding strategy
             return try decoder.decode([Bean].self, from: data)
         } catch {
             throw APIError.networkError(error)
@@ -51,6 +53,51 @@ class APIClient {
         } catch {
             throw APIError.encodingError
         }
+        
+        let (_, response) = try await URLSession.shared.data(for: request)
+        
+        if let httpResponse = response as? HTTPURLResponse, !(200...299).contains(httpResponse.statusCode) {
+            throw APIError.serverError(httpResponse.statusCode)
+        }
+    }
+    
+    func deleteShot(id: Int) async throws {
+        let url = Self.baseURL.appendingPathComponent("shots/\(id)")
+        var request = URLRequest(url: url)
+        request.httpMethod = "DELETE"
+        
+        let (_, response) = try await URLSession.shared.data(for: request)
+        
+        if let httpResponse = response as? HTTPURLResponse, !(200...299).contains(httpResponse.statusCode) {
+            throw APIError.serverError(httpResponse.statusCode)
+        }
+    }
+    
+    func createBean(_ bean: BeanCreate) async throws {
+        let url = Self.baseURL.appendingPathComponent("beans")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        
+        do {
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            request.httpBody = try encoder.encode(bean)
+        } catch {
+            throw APIError.encodingError
+        }
+        
+        let (_, response) = try await URLSession.shared.data(for: request)
+        
+        if let httpResponse = response as? HTTPURLResponse, !(200...299).contains(httpResponse.statusCode) {
+            throw APIError.serverError(httpResponse.statusCode)
+        }
+    }
+    
+    func deleteBean(id: Int) async throws {
+        let url = Self.baseURL.appendingPathComponent("beans/\(id)")
+        var request = URLRequest(url: url)
+        request.httpMethod = "DELETE"
         
         let (_, response) = try await URLSession.shared.data(for: request)
         
