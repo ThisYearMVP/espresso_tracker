@@ -9,7 +9,13 @@ export default async function BeansPage() {
   })
 
   return (
-    <main className="min-h-screen p-8 font-sans">
+    <main className="min-h-screen p-8 font-sans relative isolate">
+      {/* Background Image */}
+      <div 
+        className="fixed inset-0 -z-10 opacity-[0.07] pointer-events-none mix-blend-multiply bg-repeat"
+        style={{ backgroundImage: 'url(/images/Coffee_Beans.jpg)', backgroundSize: '600px' }}
+      />
+
       <div className="max-w-xl mx-auto space-y-16">
         <header className="text-center space-y-4">
           <Link href="/" className="block text-xs uppercase tracking-widest text-[#5D4037] mb-8 hover:underline">
@@ -40,7 +46,7 @@ export default async function BeansPage() {
                   type="text"
                   name="name"
                   required
-                  className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif"
+                  className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif rounded-none"
                   placeholder="Ethiopie Yirgacheffe"
                 />
               </div>
@@ -53,7 +59,7 @@ export default async function BeansPage() {
                   <input
                     type="text"
                     name="roaster"
-                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif"
+                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif rounded-none"
                     placeholder="Maison Verlet"
                   />
                 </div>
@@ -64,7 +70,7 @@ export default async function BeansPage() {
                   <input
                     type="date"
                     name="roastDate"
-                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif"
+                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif rounded-none"
                   />
                 </div>
               </div>

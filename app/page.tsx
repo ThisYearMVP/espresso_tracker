@@ -61,7 +61,13 @@ export default async function Home({
   ]
 
   return (
-    <main className="min-h-screen p-8 font-sans">
+    <main className="min-h-screen p-8 font-sans relative isolate">
+      {/* Background Image */}
+      <div 
+        className="fixed inset-0 -z-10 opacity-[0.07] pointer-events-none mix-blend-multiply bg-repeat"
+        style={{ backgroundImage: 'url(/images/Coffee_Beans.jpg)', backgroundSize: '600px' }}
+      />
+
       <div className="max-w-xl mx-auto space-y-12">
         {/* Header */}
         <header className="text-center space-y-4">
@@ -204,7 +210,7 @@ export default async function Home({
                     step="0.1"
                     name="dose"
                     required
-                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif appearance-none"
+                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif appearance-none rounded-none"
                     placeholder="18.0"
                   />
                 </div>
@@ -217,7 +223,7 @@ export default async function Home({
                     step="0.1"
                     name="weight"
                     required
-                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif appearance-none"
+                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif appearance-none rounded-none"
                     placeholder="36.0"
                   />
                 </div>
@@ -230,7 +236,7 @@ export default async function Home({
                     step="1"
                     name="brewTime"
                     required
-                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif appearance-none"
+                    className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors text-lg font-serif appearance-none rounded-none"
                     placeholder="30"
                   />
                 </div>
@@ -298,7 +304,7 @@ export default async function Home({
                 </label>
                 <textarea
                   name="notes"
-                  className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors font-serif resize-none"
+                  className="w-full p-2 bg-transparent border-b border-[#2C1810]/20 focus:border-[#1B4D3E] focus:outline-hidden transition-colors font-serif resize-none rounded-none"
                   rows={2}
                   placeholder="Aromas, remarks..."
                 />
