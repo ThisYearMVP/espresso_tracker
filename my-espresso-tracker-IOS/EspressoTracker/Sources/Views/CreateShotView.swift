@@ -7,7 +7,7 @@ struct CreateShotView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color.espressoBackground.ignoresSafeArea()
+                BackgroundView()
                 
                 ScrollView {
                     VStack(spacing: 24) {
@@ -144,8 +144,8 @@ struct CreateShotView: View {
             .onAppear {
                 Task { await viewModel.fetchBeans() }
             }
-            .onChange(of: viewModel.success) { success in
-                if success { dismiss() }
+            .onChange(of: viewModel.success) { oldValue, newValue in
+                if newValue { dismiss() }
             }
             .alert("Error", isPresented: Binding(get: { viewModel.errorMessage != nil }, set: { _ in viewModel.errorMessage = nil })) {
                 Button("OK", role: .cancel) { }

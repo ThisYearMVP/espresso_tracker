@@ -11,30 +11,10 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color.espressoBackground.ignoresSafeArea()
+                BackgroundView()
                 
                 VStack(spacing: 0) {
-                    // Custom Centered Header
-                    VStack(spacing: 8) {
-                        Text("Maison Espresso")
-                            .font(.customSerif(size: 36))
-                            .foregroundStyle(Color.espressoForeground)
-                            .tracking(-0.5)
-                        
-                        Text("Tasting Journal")
-                            .font(.customSerif(size: 16))
-                            .italic()
-                            .foregroundStyle(Color.espressoSecondary)
-                        
-                        Rectangle()
-                            .frame(width: 40, height: 1)
-                            .foregroundStyle(Color.espressoForeground.opacity(0.1))
-                            .padding(.top, 8)
-                    }
-                    .padding(.top, 20)
-                    .padding(.bottom, 30)
-                    .frame(maxWidth: .infinity)
-                    .background(Color.espressoBackground)
+                    HeaderView(subtitle: "Tasting Journal")
                     
                     Group {
                         if isLoading {
