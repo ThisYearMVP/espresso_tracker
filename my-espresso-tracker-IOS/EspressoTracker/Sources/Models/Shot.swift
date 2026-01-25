@@ -4,17 +4,22 @@ struct Bean: Codable, Identifiable {
     let id: Int
     let name: String
     let roaster: String?
-    let roastDate: Date? // Added roastDate
+    let roastDate: Date?
 }
 
 struct Shot: Codable, Identifiable {
     let id: Int
     let dose: Double
-    let weight: Double // Corresponds to 'shotWeight' in your spec, but 'weight' in Prisma
+    let weight: Double
     let brewTime: Double
     let notes: String?
-    let createdAt: String // ISO8601 string from backend
+    let createdAt: String
     let bean: Bean?
+    
+    // Taste feedback fields
+    let sourBitter: Int?
+    let strength: Double?
+    let overallScore: Int?
     
     // Computed property for brew ratio (client-side)
     var brewRatio: Double {

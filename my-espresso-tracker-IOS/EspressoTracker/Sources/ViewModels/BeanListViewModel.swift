@@ -12,7 +12,7 @@ class BeanListViewModel: ObservableObject {
     // New Bean Form Fields
     @Published var newBeanName: String = ""
     @Published var newBeanRoaster: String = ""
-    @Published var newBeanRoastDate: Date = Date()
+    @Published var newBeanRoastDate: Date? = nil
     @Published var isCreating = false
     
     private let apiClient = APIClient()
@@ -49,7 +49,7 @@ class BeanListViewModel: ObservableObject {
             // Reset form and refresh list
             newBeanName = ""
             newBeanRoaster = ""
-            newBeanRoastDate = Date()
+            newBeanRoastDate = nil
             await fetchBeans()
         } catch {
             errorMessage = "Failed to create bean: \(error.localizedDescription)"

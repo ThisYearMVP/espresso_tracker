@@ -45,7 +45,8 @@ struct ContentView: View {
                             Spacer()
                         } else {
                             List {
-                                ForEach(shots) { shot in
+                                ForEach(shots) {
+                                    shot in 
                                     ShotRow(shot: shot)
                                         .listRowBackground(Color.clear)
                                         .listRowSeparator(.hidden)
@@ -59,6 +60,7 @@ struct ContentView: View {
                     }
                 }
             }
+            .background(Color.clear)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -75,14 +77,13 @@ struct ContentView: View {
                         Image("bean_icon")
                             .resizable()
                             .aspectRatio(contentMode: .fit)
-                            .frame(width: 24, height: 24)
+                            .frame(width: 32, height: 32)
                             .foregroundStyle(Color.espressoAccent)
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     EditButton()
-                        .font(.caption)
-                        .foregroundStyle(Color.espressoSecondary)
+                        .foregroundStyle(Color.espressoAccent)
                 }
             }
             .sheet(isPresented: $isShowingCreateSheet, onDismiss: {
@@ -94,6 +95,7 @@ struct ContentView: View {
                 await loadShots()
             }
         }
+        .background(Color.clear)
     }
     
     private func loadShots() async {
@@ -129,7 +131,7 @@ struct ShotRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // Header: Date and Score/Time
-            HStack {
+            HStack(alignment: .center, spacing: 8) {
                 Text(formatDate(shot.createdAt))
                     .font(.customSans(size: 10, weight: .bold))
                     .textCase(.uppercase)
@@ -138,71 +140,97 @@ struct ShotRow: View {
                 
                 Spacer()
                 
+                if let score = shot.overallScore {
+                    Text("\(score)/5")
+                        .font(.customSans(size: 10, weight: .bold))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.espressoForeground)
+                        .foregroundStyle(Color.espressoBackground)
+                        .clipShape(Capsule())
+                }
+                
                 Text(formatTime(shot.createdAt))
                     .font(.customSerif(size: 14))
                     .foregroundStyle(Color.espressoAccent)
             }
             
             // Bean Name
-            if let bean = shot.bean {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(bean.name)
-                        .font(.customSerif(size: 22))
-                        .foregroundStyle(Color.espressoForeground)
-                    
-                    if let roaster = bean.roaster {
-                        Text(roaster)
-                            .font(.customSans(size: 10, weight: .bold))
-                            .textCase(.uppercase)
-                            .foregroundStyle(Color.espressoSecondary)
-                            .tracking(1)
-                    }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(shot.bean?.name ?? "Unknown Bean")
+                    .font(.customSerif(size: 22))
+                    .foregroundStyle(shot.bean == nil ? Color.espressoSecondary.opacity(0.5) : Color.espressoForeground)
+                
+                if let roaster = shot.bean?.roaster {
+                    Text(roaster)
+                        .font(.customSans(size: 10, weight: .bold))
+                        .textCase(.uppercase)
+                        .foregroundStyle(Color.espressoSecondary)
+                        .tracking(1)
                 }
-                .padding(.bottom, 8)
-                .overlay(
-                    Rectangle()
-                        .frame(height: 1)
-                        .foregroundStyle(Color.espressoForeground.opacity(0.05)),
-                    alignment: .bottom
-                )
             }
+            .padding(.bottom, 8)
+            .overlay(
+                Rectangle()
+                    .frame(height: 1)
+                    .foregroundStyle(Color.espressoForeground.opacity(0.05)),
+                alignment: .bottom
+            )
             
             // Metrics Grid
-            HStack(alignment: .firstTextBaseline, spacing: 20) {
+            HStack(alignment: .firstTextBaseline, spacing: 15) {
                 MetricView(label: "IN", value: String(format: "%.1fg", shot.dose))
-                
-                Divider()
-                    .frame(height: 30)
-                    .foregroundStyle(Color.espressoForeground.opacity(0.1))
-                
+                Divider().frame(height: 25).foregroundStyle(Color.espressoForeground.opacity(0.1))
                 MetricView(label: "OUT", value: String(format: "%.1fg", shot.weight))
-                
-                Divider()
-                    .frame(height: 30)
-                    .foregroundStyle(Color.espressoForeground.opacity(0.1))
-                
+                Divider().frame(height: 25).foregroundStyle(Color.espressoForeground.opacity(0.1))
+                MetricView(label: "RATIO", value: String(format: "1:%.2f", shot.brewRatio))
+                Divider().frame(height: 25).foregroundStyle(Color.espressoForeground.opacity(0.1))
                 MetricView(label: "TIME", value: String(format: "%.0fs", shot.brewTime))
             }
             
-            // Notes
-            if let notes = shot.notes, !notes.isEmpty {
-                Text("\"" + notes + "\"")
-                    .font(.customSerif(size: 14))
-                    .italic()
-                    .foregroundStyle(Color.espressoSecondary)
-                    .padding(.top, 10)
-                    .lineSpacing(4)
-                    .overlay(
-                        Rectangle()
-                            .frame(height: 1)
-                            .foregroundStyle(Color.espressoForeground.opacity(0.05)),
-                        alignment: .top
-                    )
+            // Taste & Notes Footer
+            if shot.sourBitter != nil || shot.strength != nil || (shot.notes != nil && !shot.notes!.isEmpty) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Rectangle()
+                        .frame(height: 1)
+                        .foregroundStyle(Color.espressoForeground.opacity(0.05))
+                        .padding(.top, 4)
+                    
+                    HStack(spacing: 12) {
+                        if let sourBitter = shot.sourBitter {
+                            Text(formatSourBitter(sourBitter))
+                                .font(.customSerif(size: 12))
+                                .italic()
+                                .foregroundStyle(Color.espressoSecondary)
+                        }
+                        
+                        if let strength = shot.strength {
+                            Text("Body: " + String(format: "%.1f", strength) + "/5")
+                                .font(.customSerif(size: 12))
+                                .italic()
+                                .foregroundStyle(Color.espressoSecondary)
+                        }
+                    }
+                    
+                    if let notes = shot.notes, !notes.isEmpty {
+                        Text("\"" + notes + "\"")
+                            .font(.customSerif(size: 14))
+                            .italic()
+                            .foregroundStyle(Color.espressoSecondary)
+                            .lineSpacing(4)
+                    }
+                }
             }
         }
         .padding(24)
         .background(Color.white)
         .shadow(color: Color.black.opacity(0.03), radius: 15, x: 0, y: 5)
+    }
+    
+    private func formatSourBitter(_ value: Int) -> String {
+        if value == 0 { return "Balanced" }
+        if value > 0 { return value == 2 ? "Very Bitter" : "Bitter" }
+        return value == -2 ? "Very Sour" : "Sour"
     }
     
     private func formatDate(_ isoString: String) -> String {

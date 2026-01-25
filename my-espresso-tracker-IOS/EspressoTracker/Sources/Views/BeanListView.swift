@@ -37,10 +37,12 @@ struct BeanListView: View {
                                     .overlay(Rectangle().frame(height: 1).foregroundStyle(Color.espressoForeground.opacity(0.1)), alignment: .bottom)
                             }
                             
-                            DatePicker("Roast Date", selection: $viewModel.newBeanRoastDate, displayedComponents: .date)
-                                .font(.customSans(size: 14, weight: .bold))
-                                .foregroundStyle(Color.espressoSecondary)
-                                .tint(Color.espressoAccent)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Roast Date (DD/MM/YYYY)")
+                                    .font(.customSans(size: 10, weight: .bold))
+                                    .foregroundStyle(Color.espressoSecondary)
+                                DateInputField(date: $viewModel.newBeanRoastDate)
+                            }
                             
                             Button(action: {
                                 Task { await viewModel.createBean() }
@@ -106,8 +108,18 @@ struct BeanListView: View {
                 .scrollContentBackground(.hidden)
             }
         }
+        .background(Color.clear)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: { dismiss() }) {
+                    Image("back_icon")
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 32, height: 32)
+                        .foregroundStyle(Color.espressoAccent)
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 EditButton()
                     .foregroundStyle(Color.espressoAccent)
@@ -167,6 +179,9 @@ struct BeanRow: View {
 
 #Preview {
     NavigationStack {
-        BeanListView()
+        ZStack {
+            Color.espressoBackground.ignoresSafeArea() // Mock background for preview
+            BeanListView()
+        }
     }
 }

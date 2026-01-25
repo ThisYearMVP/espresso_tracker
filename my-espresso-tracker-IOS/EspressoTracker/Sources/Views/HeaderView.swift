@@ -23,6 +23,6 @@ struct HeaderView: View {
         .padding(.top, 10)
         .padding(.bottom, 15)
         .frame(maxWidth: .infinity)
-        .background(Color.espressoBackground)
+        .background(Color.clear) // Ensure clear background so global bg shows
     }
 }
